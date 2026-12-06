@@ -77,6 +77,7 @@ BuildRequires:  cmake(Qt6Xml)
 BuildRequires:  cmake(Qt6Widgets)
 %if %{with vtk}
 BuildRequires:  cmake(vtk)
+BuildRequires:  cmake(FastFloat)
 %endif
 %if %{with eigen}
 BuildRequires:	eigen-devel
@@ -193,12 +194,23 @@ edition to heavy industry.
 
 %build
 export LDFLAGS="%ldflags `pkg-config --libs libtiff-4`"
+%if %{with vtk}
+# VTK::fast_float links FastFloat::fast_float, and vtk-config only
+# searches for FastFloat when that component was requested.
+cat > preload-fastfloat.cmake << 'EOF'
+find_package(FastFloat REQUIRED)
+EOF
+fastfloat_preload=$PWD/preload-fastfloat.cmake
+%endif
 # FIXME as of 7.7.1, clang 16.0.2, fails to build with clang
 #export CC=gcc
 #export CXX=g++
 # FIXME: BUILD_RELEASE_DISABLE_EXCEPTIONS=OFF is needed by FreeCAD
 # https://github.com/FreeCAD/FreeCAD/issues/6200
 %cmake -Wno-dev \
+%if %{with vtk}
+	-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$fastfloat_preload \
+%endif
 	-DBUILD_CPP_STANDARD=C++20 \
 	-DCMAKE_VERBOSE_MAKEFILE:BOOL=OFF \
 	-DBUILD_RELEASE_DISABLE_EXCEPTIONS:BOOL=OFF \

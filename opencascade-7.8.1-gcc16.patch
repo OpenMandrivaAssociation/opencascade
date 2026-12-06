@@ -1,0 +1,97 @@
+diff -ruN a/src/IVtkDraw/IVtkDraw.cxx b/src/IVtkDraw/IVtkDraw.cxx
+--- a/src/IVtkDraw/IVtkDraw.cxx	2026-12-06 07:37:48.489589842 +0100
++++ b/src/IVtkDraw/IVtkDraw.cxx	2026-12-06 07:37:48.489683301 +0100
+@@ -52,6 +52,17 @@
+ 
+ // prevent disabling some MSVC warning messages by VTK headers 
+ #include <Standard_WarningsDisable.hxx>
++// OCCT display headers already included X11. AllValues is a macro there
++// and an enumerator in VTK.
++#ifdef AllValues
++#undef AllValues
++#endif
++#ifdef Status
++#undef Status
++#endif
++#ifdef Success
++#undef Success
++#endif
+ #include <vtkAlgorithmOutput.h>
+ #include <vtkAppendPolyData.h>
+ #include <vtkBMPWriter.h>
+@@ -82,8 +93,15 @@
+   #include <X11/Xutil.h>
+   #include <GL/glx.h>
+   #include <Xw_Window.hxx>
++  #include <vtksys/Status.hxx>
++#ifndef Status
++#define Status int
++#endif
+   #include <vtkXRenderWindowInteractor.h>
+   #include <vtkXOpenGLRenderWindow.h>
++#ifdef Status
++#undef Status
++#endif
+ #endif
+ #include <Standard_WarningsRestore.hxx>
+ 
+diff -ruN a/src/IVtkDraw/IVtkDraw_Interactor.cxx b/src/IVtkDraw/IVtkDraw_Interactor.cxx
+--- a/src/IVtkDraw/IVtkDraw_Interactor.cxx	2026-12-06 07:37:48.489447673 +0100
++++ b/src/IVtkDraw/IVtkDraw_Interactor.cxx	2026-12-06 07:37:48.489497102 +0100
+@@ -27,17 +27,25 @@
+ #undef AllValues
+ #endif
+ 
+-// Resolve name collisions with X11 headers
++// GLX already included Xlib.h. Clearing Status and then including
++// vtkX11Functions.h does not define it again, because of the include
++// guard. Parse vtksys::Status first, restore the X11 macro for that
++// header, then drop it again for the rest of the file.
+ #ifdef Status
+ #undef Status
+ #endif
+-
+ #ifdef Success
+ #undef Success
+ #endif
+-
++#include <vtksys/Status.hxx>
++#ifndef Status
++#define Status int
++#endif
+ #include <vtkXRenderWindowInteractor.h>
+ #include <vtkXOpenGLRenderWindow.h>
++#ifdef Status
++#undef Status
++#endif
+ #endif
+ #include <vtkActor.h>
+ #include <vtkActorCollection.h>
+diff -ruN a/src/NCollection/NCollection_StlIterator.hxx b/src/NCollection/NCollection_StlIterator.hxx
+--- a/src/NCollection/NCollection_StlIterator.hxx	2026-12-06 07:37:48.489305514 +0100
++++ b/src/NCollection/NCollection_StlIterator.hxx	2026-12-06 07:38:05.835158628 +0100
+@@ -18,6 +18,7 @@
+ 
+ #include <Standard_Assert.hxx>
+ #include <iterator>
++#include <type_traits>
+ 
+ //! Helper class that allows to use NCollection iterators as STL iterators.
+ //! NCollection iterator can be extended to STL iterator of any category by
+@@ -178,9 +179,14 @@
+   }
+ 
+   //! Difference
+-  typename NCollection_StlIterator::difference_type operator- (const NCollection_StlIterator& theOther) const
++  // SFINAE: libstdc++ ranges::distance instantiates operator- while checking
++  // sized_sentinel_for. A static_assert in the body is not discarded for
++  // forward iterators, so the candidate has to disappear instead.
++  template <class TheCategory = Category>
++  typename std::enable_if<std::is_same<std::random_access_iterator_tag, TheCategory>::value,
++                          typename NCollection_StlIterator::difference_type>::type
++    operator- (const NCollection_StlIterator& theOther) const
+   {
+-    Standard_STATIC_ASSERT((opencascade::std::is_same<std::random_access_iterator_tag,Category>::value));
+     return myIterator.Differ (theOther.myIterator);
+   }
+ 

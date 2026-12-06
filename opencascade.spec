@@ -54,7 +54,10 @@ Patch2:		opencascade-7.6.0-set-env-correctly.patch
 Patch3:		opencascade-cmake.patch
 Patch4:		oce-7.5.0-clang.patch
 Patch5:		opencascade-tbb.patch
-Patch6:		opencascade-7.8.1-cast.patch 
+Patch6:		opencascade-7.8.1-cast.patch
+# libstdc++ 16 instantiates iterator difference on forward iterators, and
+# VTK 9.5 headers collide with the X11 Status and AllValues macros.
+Patch7:		opencascade-7.8.1-gcc16.patch
 # (upstream)
 #Patch100:	opencascade-7.5.0-fix_tbb.patch
 # (ROSA)

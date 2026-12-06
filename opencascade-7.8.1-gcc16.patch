@@ -19,10 +19,22 @@ diff -ruN a/src/IVtkDraw/IVtkDraw.cxx b/src/IVtkDraw/IVtkDraw.cxx
  #include <vtkAlgorithmOutput.h>
  #include <vtkAppendPolyData.h>
  #include <vtkBMPWriter.h>
-@@ -82,8 +93,15 @@
+@@ -82,8 +93,27 @@
++#ifndef Status
++#define Status int
++#endif
    #include <X11/Xutil.h>
    #include <GL/glx.h>
    #include <Xw_Window.hxx>
++#ifdef Status
++#undef Status
++#endif
++#ifdef Success
++#undef Success
++#endif
++#ifdef AllValues
++#undef AllValues
++#endif
 +  #include <vtksys/Status.hxx>
 +#ifndef Status
 +#define Status int
